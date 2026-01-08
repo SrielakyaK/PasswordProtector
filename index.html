@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Password Protector</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    * { transition: 0.3s ease; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #3c005a, #150035, #25004d);
+      background-size: 300% 300%;
+      animation: gradientMove 12s infinite;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    nav {
+      width: 100%;
+      padding: 15px 30px;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    nav a {
+      color: #d5b2ff;
+      margin-right: 20px;
+      text-decoration: none;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    nav a:hover {
+      color: white;
+    }
+
+    .page {
+      display: none;
+      padding: 40px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    input {
+      border-radius: 12px;
+      border: none;
+      padding: 12px;
+      width: 100%;
+      margin-bottom: 15px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 500;
+      background: #6a0dad;
+      color: white;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #8b27d3;
+    }
+
+    table { color: white; }
+
+    table thead {
+      background: #6a0dad;
+    }
+
+    table tbody tr:hover {
+      background: rgba(255,255,255,0.1);
+      cursor: pointer;
+    }
+
+    footer {
+      margin-top: 50px;
+      padding: 15px;
+      text-align: center;
+      opacity: 0.7;
+      font-size: 14px;
+    }
+
+    .edit-btn {
+      background: #0099ff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      margin-right: 10px;
+    }
+
+    .edit-btn:hover { background: #40b8ff; }
+
+    .delete-btn {
+      background: #ff3b3b;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+
+    .delete-btn:hover { background: #ff6868; }
+
+    .search-bar input {
+      width: 50%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAVIGATION -->
+  <nav>
+    <a onclick="openPage('home')">Home</a>
+    <a onclick="openPage('add')">Add Password</a>
+    <a onclick="openPage('saved')">Saved Passwords</a>
+  </nav>
+
+
+
+  <!-- HOME PAGE -->
+  <div id="home" class="page active">
+    <h1 style="font-weight:600;">Welcome to Password Protector 🔐</h1>
+    <p style="max-width:600px; font-size:18px; opacity:0.8;">
+      Your personal, offline, secure password vault.
+    </p>
+    <button onclick="openPage('add')">Get Started</button>
+  </div>
+
+
+
+  <!-- ADD PASSWORD PAGE -->
+  <div id="add" class="page">
+    <div class="card">
+      <h2 class="mb-4" style="color:white;">Add New Password</h2>
+
+      <input id="site" placeholder="Website/App Name">
+      <input id="username" placeholder="Username">
+      <input id="password" placeholder="Password">
+
+      <button onclick="generatePassword()">Generate Password</button>
+      <button onclick="savePassword()">Save Password</button>
+    </div>
+  </div>
+
+
+
+  <!-- SAVED PASSWORD PAGE -->
+  <div id="saved" class="page">
+    <h2 class="mb-3">Saved Passwords</h2>
+
+    <!-- SEARCH BAR -->
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Search by site or username..." onkeyup="searchPasswords()">
+    </div>
+
+    <div class="card">
+      <table class="table table-bordered">
+        <thead>
+          <tr>
+            <th>Site</th>
+            <th>Username</th>
+            <th>Password</th>
+            <th style="width:150px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="passwordTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- FOOTER -->
+  <footer>
+    Designed with ✨ care | Your passwords stay on your device
+  </footer>
+
+
+
+
+  <script>
+    // PAGE SWITCHER
+    function openPage(pageId) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById(pageId).classList.add("active");
+
+      if (pageId === "saved") loadPasswords();
+    }
+
+
+
+
+    // LOAD PASSWORDS
+    function loadPasswords() {
+      const data = JSON.parse(localStorage.getItem("passwords") || "[]");
+      const table = document.getElementById("passwordTable");
+      table.innerHTML = "";
+
+      data.forEach((entry, index) => {
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+          <td>${entry.site}</td>
+          <td>${entry.username}</td>
+          <td>${entry.password}</td>
+          <td>
+            <button class="edit-btn" onclick="editPassword(${index})">Edit</button>
+            <button class="delete-btn" onclick="confirmDelete(${index})">Delete</button>
+          </td>
+        `;
+        table.appendChild(row);
+      });
+    }
+
+
+
+
+    // SAVE PASSWORD
+    function savePassword() {
+      const site = document.getElementById("site").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!site || !username || !password) {
+        alert("Fill all fields.");
+        return;
+      }
+
+      const data = JSON.parse(localStorage.getItem("passwords") || "[]");
+      data.push({ site, username, password });
+      localStorage.setItem("passwords", JSON.stringify(data));
+
+      document.getElementById("site").value = "";
+      document.getElementById("username").value = "";
+      document.getElementById("password").value = "";
+
+      alert("Saved successfully!");
+    }
+
+
+
+
+    // EDIT PASSWORD
+    function editPassword(index) {
+      const data = JSON.parse(localStorage.getItem("passwords") || "[]");
+      const entry = data[index];
+
+      const newSite = prompt("Edit Site:", entry.site);
+      const newUser = prompt("Edit Username:", entry.username);
+      const newPass = prompt("Edit Password:", entry.password);
+
+      if (newSite && newUser && newPass) {
+        data[index] = { site: newSite, username: newUser, password: newPass };
+        localStorage.setItem("passwords", JSON.stringify(data));
+        loadPasswords();
+      }
+    }
+
+
+
+
+    // DELETE PASSWORD
+    function confirmDelete(index) {
+      if (confirm("Delete this password?")) {
+        const data = JSON.parse(localStorage.getItem("passwords") || "[]");
+        data.splice(index, 1);
+        localStorage.setItem("passwords", JSON.stringify(data));
+        loadPasswords();
+      }
+    }
+
+
+
+
+    // GENERATE PASSWORD
+    function generatePassword() {
+      // allowed characters for the generated password
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*";
+      let pass = "";
+      for (let i = 0; i < 12; i++) {
+        pass += chars[Math.floor(Math.random() * chars.length)];
+      }
+      document.getElementById("password").value = pass;
+    }
+
+
+
+
+    // SEARCH FUNCTION
+    function searchPasswords() {
+      const filter = document.getElementById("searchInput").value.toLowerCase();
+      const rows = document.querySelectorAll("#passwordTable tr");
+
+      rows.forEach(row => {
+        const site = row.children[0].textContent.toLowerCase();
+        const user = row.children[1].textContent.toLowerCase();
+
+        row.style.display = (site.includes(filter) || user.includes(filter)) ? "" : "none";
+      });
+    }
+  </script>
+
+</body>
+</html>
